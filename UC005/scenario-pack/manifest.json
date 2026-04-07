@@ -1,0 +1,24 @@
+{
+  "name": "firefox_panel_refresh_pack",
+  "repo": "https://github.com/mozilla-firefox/firefox/tree/2942f10e7c57859100129234e52741fcddf998be",
+  "commit": "2942f10e7c57859100129234e52741fcddf998be",
+  "source_anchors": [
+    "browser/components/",
+    "toolkit/components/",
+    "devtools/client/",
+    "testing/"
+  ],
+  "files": [
+    "README.md",
+    "implementation_handoff.md",
+    "candidate_file_map.md",
+    "operator_prompt.txt",
+    "test_plan.md",
+    "before_after_artifact_checklist.md",
+    "manifest.json"
+  ],
+  "scenario": "Implement a devtools-adjacent panel refresh from a supplied mockup while respecting existing component patterns, accessibility, localization, and stylesheet conventions.",
+  "inputs_complete": true,
+  "external_ticket_required": false,
+  "hidden_asset_required": false
+}

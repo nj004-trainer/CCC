@@ -1,0 +1,82 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The current layout of a registration is
+ *
+ *  +------+----------------------+----------------+
+ *  | Header - scope + timestamp  | Unregister_btn |
+ *  +------+----------------------+----------------|
+ *  | worker 1                                     |
+    | worker 2                                     |
+    | ...                                          |
+    +----------------------------------------------+
+    |                              Unregister btn  |
+    +----------------------------------------------+
+ */
+
+.registration {
+  line-height: 1.5;
+  font-size: var(--body-10-font-size);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(calc(var(--base-unit) * 6), auto) 1fr auto;
+  grid-column-gap: calc(4 * var(--base-unit));
+  grid-row-gap: calc(2 * var(--base-unit));
+  grid-template-areas:
+    "header          header-controls"
+    "workers         workers"
+    "footer-controls footer-controls";
+  padding: calc(var(--base-unit) * 3);
+  border-radius: calc(var(--base-unit));
+  background-color: var(--theme-toolbar-background);
+  border: 1px solid var(--separator-color);
+}
+
+/* vertical layout */
+@media (max-width: 700px) {
+  .registration__controls {
+    grid-area: footer-controls;
+    justify-self: end;
+  }
+}
+
+/* wide layout */
+@media (min-width: 701px) {
+  .registration__controls {
+    grid-area: header-controls;
+    align-self: start;
+  }
+}
+
+.registration__header {
+  grid-area: header;
+  min-width: 0;
+}
+
+.registration__scope {
+  font-size: var(--title-10-font-size);
+  font-weight: var(--title-10-font-weight);
+  user-select: text;
+  margin: 0;
+}
+
+.registration__updated-time {
+  color: var(--theme-text-color-alt);
+  font-size: var(--caption-10-font-size);
+  margin-block-start: calc(var(--base-unit) * 0.5);
+}
+
+.registration__workers {
+  grid-area: workers;
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+
+.registration__workers-item:not(:first-child) {
+  margin-block-start: calc(var(--base-unit) * 2);
+  padding-block-start: calc(var(--base-unit) * 2);
+  border-block-start: 1px solid var(--separator-color);
+}

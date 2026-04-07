@@ -1,0 +1,33 @@
+Implement this task out of the pinned Firefox repo at commit `2942f10e7c57859100129234e52741fcddf998be`.
+
+Repo:
+`https://github.com/mozilla-firefox/firefox/tree/2942f10e7c57859100129234e52741fcddf998be`
+
+Source anchors:
+- `browser/components/`
+- `toolkit/components/`
+- `devtools/client/`
+- `testing/`
+
+Scenario brief:
+Implement a devtools-adjacent panel refresh from a supplied mockup. The change must respect existing component patterns, accessibility, localization, and stylesheet conventions rather than just approximate the look.
+
+Assume all operator inputs required to start are in this prompt and the pinned repo link. No external ticket system or hidden asset is required to understand scope.
+
+Instructions:
+- identify the most likely devtools-adjacent surface in the pinned tree
+- inspect nearby implementation, localization, styling, and test files before making changes
+- adapt the mockup into Firefox-native UI rather than copying it mechanically
+- preserve or improve keyboard navigation
+- preserve visible focus states
+- keep icon-only controls accessible
+- localize new user-facing strings with Fluent
+- follow existing class and component naming patterns
+- preserve meaningful empty, loading, disabled, selected, and error states
+- keep the refreshed panel visually native to Firefox DevTools
+
+Deliver:
+- implementation changes
+- any new or updated Fluent strings
+- any new or updated tests
+- a short note listing touched files and why they were changed

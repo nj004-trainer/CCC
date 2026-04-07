@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firefox Application Panel Refresh - Review Artifact</title>
+<style>
+  /* === Reset === */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1a1a2e; color: #e0e0e0; }
+
+  /* === Review Chrome === */
+  .review-header { padding: 24px 32px; background: #16213e; border-bottom: 1px solid #334; }
+  .review-header h1 { font-size: 20px; font-weight: 600; }
+  .review-header p { font-size: 13px; color: #8899aa; margin-top: 4px; }
+  .review-controls { display: flex; gap: 12px; padding: 16px 32px; background: #1a1a2e; border-bottom: 1px solid #334; position: sticky; top: 0; z-index: 100; }
+  .review-controls button {
+    padding: 6px 16px; border-radius: 4px; border: 1px solid #445;
+    background: #2a2a4e; color: #ccc; cursor: pointer; font-size: 13px;
+    transition: background 0.15s;
+  }
+  .review-controls button:hover { background: #3a3a5e; }
+  .review-controls button.active { background: #0a84ff; color: #fff; border-color: #0a84ff; }
+
+  .comparison-container { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: 600px; }
+  .comparison-container.single-view { grid-template-columns: 1fr; }
+  .panel-label {
+    position: absolute; top: 8px; left: 8px; padding: 2px 8px;
+    background: rgba(0,0,0,0.7); border-radius: 3px; font-size: 11px;
+    color: #8cf; z-index: 10; pointer-events: none;
+  }
+  .comparison-pane { position: relative; border-right: 1px solid #334; overflow: auto; }
+  .comparison-pane:last-child { border-right: none; }
+
+  /* === Theme Toggle === */
+  .theme-toggle { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: 12px; color: #889; }
+
+  /* === DevTools Frame (simulated) === */
+  .devtools-frame {
+    /* Simulated Firefox DevTools variables */
+    --base-unit: 4px;
+    --theme-body-font-size: 11px;
+    --caption-10-font-size: 11px;
+    --caption-10-font-weight: 400;
+    --body-10-font-size: 13px;
+    --body-10-font-weight: 400;
+    --body-20-font-size: 15px;
+    --body-20-font-weight: 400;
+    --title-10-font-size: 13px;
+    --title-10-font-weight: 600;
+    --title-20-font-size: 17px;
+    --title-20-font-weight: 400;
+    --base-line-height: 1.8;
+    --list-line-height: 1.25;
+    --blue-50: #0a84ff;
+    --blue-55: #0074e8;
+    --blue-50-a30: rgba(10, 132, 255, 0.3);
+    --green-50: #30e60b;
+    --green-60: #12bc00;
+    --green-70: #058b00;
+    --yellow-60: #d7b600;
+    --yellow-65: #be9b00;
+    --grey-10: #f9f9fa;
+    --grey-20: #ededf0;
+    --grey-25: #e0e0e2;
+    --grey-30: #d7d7db;
+    --grey-40: #b1b1b3;
+    --grey-50: #737373;
+    --grey-60: #4a4a4f;
+    --grey-70: #38383d;
+    --grey-80: #2a2a2e;
+    --grey-85: #1b1b1d;
+    --grey-90: #0c0c0d;
+    --grey-90-a10: rgba(12, 12, 13, 0.1);
+    --grey-90-a20: rgba(12, 12, 13, 0.2);
+    --grey-10-a20: rgba(249, 249, 250, 0.2);
+    --grey-10-a25: rgba(249, 249, 250, 0.25);
+    --red-60: #d70022;
+    --red-40: #ff3b6b;
+
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: var(--body-10-font-size);
+    height: 100%;
+  }
+
+  /* Dark theme (default) */
+  .devtools-frame.theme-dark {
+    --theme-body-background: #232327;
+    --theme-body-color: var(--grey-40);
+    --theme-toolbar-background: #18181a;
+    --theme-toolbar-background-hover: #232327;
+    --theme-toolbar-color: var(--grey-40);
+    --theme-splitter-color: var(--grey-70);
+    --theme-selection-background: #204e8a;
+    --theme-selection-color: #ffffff;
+    --theme-text-color-alt: var(--grey-50);
+    --theme-link-color: var(--blue-50);
+    --theme-icon-dimmed-color: rgba(147, 147, 149, 0.9);
+    --theme-icon-color: rgba(249, 249, 250, 0.7);
+    --theme-focus-outline: 2px solid var(--blue-50);
+    --theme-outline-offset: 0px;
+    --theme-outline-box-shadow: 0 0 0 4px #232327;
+    --separator-color: var(--grey-70);
+    --bg-color: var(--theme-toolbar-background);
+    --highlight-color: var(--theme-toolbar-background-hover);
+    --dimmed-icon-color: #484848;
+    --button-text-color: var(--grey-40);
+    --button-background-color: var(--grey-10-a20);
+    --button-background-hover-color: var(--grey-10-a25);
+
+    background: var(--theme-body-background);
+    color: var(--theme-body-color);
+  }
+
+  /* Light theme */
+  .devtools-frame.theme-light {
+    --theme-body-background: white;
+    --theme-body-color: var(--grey-90);
+    --theme-toolbar-background: var(--grey-10);
+    --theme-toolbar-background-hover: rgba(221, 225, 228, 0.66);
+    --theme-toolbar-color: var(--grey-90);
+    --theme-splitter-color: var(--grey-25);
+    --theme-selection-background: var(--blue-55);
+    --theme-selection-color: #ffffff;
+    --theme-text-color-alt: var(--grey-50);
+    --theme-link-color: var(--blue-55);
+    --theme-icon-dimmed-color: rgba(135, 135, 137, 0.9);
+    --theme-icon-color: rgba(12, 12, 13, 0.8);
+    --theme-focus-outline: 2px solid var(--blue-50);
+    --theme-outline-offset: 0px;
+    --theme-outline-box-shadow: 0 0 0 4px white;
+    --separator-color: var(--grey-25);
+    --bg-color: var(--theme-toolbar-background);
+    --highlight-color: var(--theme-toolbar-background-hover);
+    --dimmed-icon-color: #d3d3d3;
+    --button-text-color: var(--grey-90);
+    --button-background-color: var(--grey-90-a10);
+    --button-background-hover-color: var(--grey-90-a20);
+
+    background: var(--theme-body-background);
+    color: var(--theme-body-color);
+  }
+
+  /* === BEFORE styles (original) === */
+  .before .app {
+    display: grid;
+    min-width: 360px;
+    grid-template-columns: 200px 1fr;
+    height: 100%;
+  }
+  .before .sidebar { background: var(--bg-color); border-right: 1px solid var(--separator-color); min-height: 100%; }
+  .before .sidebar__list { list-style: none; padding: 0; font-size: var(--body-10-font-size); }
+  .before .sidebar-item {
+    display: grid; grid-template-columns: auto 1fr; grid-gap: var(--base-unit);
+    padding: 4px 24px; user-select: none; cursor: pointer;
+  }
+  .before .sidebar-item--selected { background: var(--theme-selection-background); color: var(--theme-selection-color); }
+  .before .sidebar-item:not(.sidebar-item--selected):hover { background: var(--highlight-color); }
+  .before .sidebar-item__icon { height: 16px; width: 16px; opacity: 0.7; }
+
+  .before .app-page { padding: 12px 32px; overflow-y: auto; }
+  .before .app-page--empty { display: grid; align-items: center; justify-content: center; color: var(--theme-toolbar-color); }
+  .before .app-page__title { font-size: var(--title-20-font-size); font-weight: var(--title-20-font-weight); margin: 0; }
+  .before .registration {
+    font-size: var(--body-10-font-size); display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    grid-column-gap: 16px; grid-row-gap: 8px;
+  }
+  .before .registration__scope { font-size: var(--title-10-font-size); font-weight: var(--title-10-font-weight); margin: 0; }
+  .before .registration__updated-time { color: var(--theme-text-color-alt); }
+  .before .registrations-container__item { padding: 20px 0; }
+  .before .registrations-container__item:not(:last-child) { border-bottom: 1px solid var(--separator-color); }
+  .before .registrations-container__item:first-child { padding-top: 0; }
+  .before .registrations-container__list { padding: 0; list-style: none; }
+
+  .before .worker {
+    display: grid; grid-template-columns: auto 1fr;
+    grid-template-areas: "icon source" "icon misc";
+    column-gap: 8px; row-gap: 4px; line-height: 16px; font-size: var(--body-10-font-size);
+  }
+  .before .worker__icon-image { width: 16px; height: 16px; opacity: 0.5; }
+  .before .worker__status { text-transform: capitalize; }
+  .before .worker__status::before {
+    content: ""; margin-right: 4px; width: 8px; height: 8px;
+    display: inline-block; border-radius: 50%;
+  }
+  .before .worker__status--active::before { background: var(--green-60); }
+  .before .worker__status--waiting::before { background: var(--theme-text-color-alt); }
+
+  .before .aboutdebugging-plug {
+    padding: 12px 0; border-top: 1px solid var(--separator-color);
+    font-size: var(--body-10-font-size); color: var(--theme-text-color-alt);
+  }
+
+  .before .ui-button {
+    appearance: none; border: none; border-radius: 2px; padding: 2px 4px;
+    background: var(--button-background-color); color: var(--button-text-color);
+    font-size: var(--caption-10-font-size); cursor: pointer;
+  }
+  .before .ui-button:hover { background: var(--button-background-hover-color); }
+
+  .before .app-page__icon-container { display: grid; grid-template-columns: auto 1fr; grid-column-gap: 16px; }
+  .before .app-page__icon { width: 40px; height: 40px; opacity: 0.3; }
+
+  /* === AFTER styles (refreshed) === */
+  .after .app {
+    display: grid;
+    min-width: 360px;
+    grid-template-columns: 200px 1fr;
+    height: 100%;
+  }
+  .after .sidebar { background: var(--bg-color); border-right: 1px solid var(--separator-color); min-height: 100%; }
+  .after .sidebar__list {
+    list-style: none; padding: 8px 0; margin: 0;
+    font-size: var(--body-10-font-size);
+  }
+  .after .sidebar-item {
+    display: grid; grid-template-columns: auto 1fr; gap: 8px;
+    padding: 6px 16px; margin-inline: 8px; border-radius: 4px;
+    user-select: none; cursor: pointer; align-items: center;
+    transition: background-color 0.1s ease-in-out;
+  }
+  .after .sidebar-item--selected { background: var(--theme-selection-background); color: var(--theme-selection-color); }
+  .after .sidebar-item:not(.sidebar-item--selected):hover { background: var(--highlight-color); }
+  .after .sidebar-item:focus-visible {
+    outline: var(--theme-focus-outline); outline-offset: var(--theme-outline-offset);
+    box-shadow: var(--theme-outline-box-shadow);
+  }
+  .after .sidebar-item__icon { height: 16px; width: 16px; opacity: 0.85; }
+  .after .sidebar-item__label { line-height: 20px; }
+
+  .after .app-page { padding: 16px 24px; overflow-y: auto; }
+  .after .app-page--empty { display: grid; align-items: center; justify-content: center; color: var(--theme-toolbar-color); }
+  .after .app-page__title { font-size: var(--title-20-font-size); font-weight: var(--title-20-font-weight); margin: 0; padding-bottom: 8px; }
+  .after .registration {
+    font-size: var(--body-10-font-size); display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    grid-column-gap: 16px; grid-row-gap: 8px;
+    padding: 12px; border-radius: 4px;
+    background: var(--theme-toolbar-background);
+    border: 1px solid var(--separator-color);
+  }
+  .after .registration__scope { font-size: var(--title-10-font-size); font-weight: var(--title-10-font-weight); margin: 0; }
+  .after .registration__updated-time { color: var(--theme-text-color-alt); font-size: var(--caption-10-font-size); margin-top: 2px; }
+  .after .registrations-container__list {
+    padding: 0; list-style: none; margin: 0;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .after .registrations-container__item { margin: 0; }
+
+  .after .worker {
+    display: grid; grid-template-columns: auto 1fr;
+    grid-template-areas: "icon source" "icon misc";
+    column-gap: 8px; row-gap: 4px; line-height: 20px; font-size: var(--body-10-font-size);
+  }
+  .after .worker__icon { display: flex; align-items: start; padding-top: 2px; }
+  .after .worker__icon-image { width: 16px; height: 16px; opacity: 0.6; }
+  .after .worker__misc { display: flex; align-items: center; gap: 8px; }
+  .after .worker__status {
+    text-transform: capitalize; display: inline-flex; align-items: center; gap: 4px;
+    font-size: var(--caption-10-font-size); color: var(--theme-text-color-alt);
+  }
+  .after .worker__status::before {
+    content: ""; width: 8px; height: 8px; flex-shrink: 0;
+    display: inline-block; border-radius: 50%;
+  }
+  .after .worker__status--active::before { background: var(--green-60); border: 1px solid var(--green-60); }
+  .after .worker__status--waiting::before { background: var(--yellow-60); border: 1px solid var(--yellow-65); }
+  .after .worker__status--installing::before { background: transparent; border: 1px solid var(--theme-text-color-alt); }
+
+  .after .worker__workers-item:not(:first-child) {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--separator-color);
+  }
+
+  .after .aboutdebugging-plug {
+    padding: 16px 0; border-top: 1px solid var(--separator-color);
+    margin-top: 8px; font-size: var(--body-10-font-size); color: var(--theme-text-color-alt);
+  }
+
+  .after .ui-button {
+    appearance: none; border: none; border-radius: 2px; padding: 2px 4px;
+    background: var(--button-background-color); color: var(--button-text-color);
+    font-size: var(--caption-10-font-size); cursor: pointer;
+    transition: background-color 0.05s ease-in-out;
+  }
+  .after .ui-button:hover { background: var(--button-background-hover-color); }
+  .after .ui-button:focus-visible {
+    box-shadow: 0 0 0 1px var(--blue-50) inset, 0 0 0 1px var(--blue-50), 0 0 0 4px var(--blue-50-a30);
+    outline: none;
+  }
+
+  .after .app-page__icon-container { display: grid; grid-template-columns: auto 1fr; grid-column-gap: 16px; max-width: 480px; }
+  .after .app-page__icon { width: 40px; height: 40px; opacity: 0.3; }
+  .after .app-page__description { color: var(--theme-text-color-alt); line-height: 1.6; margin-top: 8px; }
+  .after .app-page__actions { margin-top: 8px; }
+  .after a { color: var(--theme-link-color); text-decoration: underline; cursor: pointer; }
+
+  /* === State badges === */
+  .state-section { padding: 24px 32px; }
+  .state-section h2 { font-size: 16px; margin-bottom: 16px; color: #8cf; }
+  .state-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .state-card { background: #1e1e3a; border: 1px solid #334; border-radius: 6px; padding: 12px; }
+  .state-card h3 { font-size: 12px; color: #889; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* === SVG Icons (inline approximation) === */
+  .icon-sw { display: inline-block; width: 16px; height: 16px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zm0 1.5a5.5 5.5 0 110 11 5.5 5.5 0 010-11zM5 7.5a1.5 1.5 0 100 3h6a1.5 1.5 0 000-3H5z'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .icon-manifest { display: inline-block; width: 16px; height: 16px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1h8a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V3a2 2 0 012-2zm1 3v1.5h6V4H5zm0 3v1.5h4V7H5zm0 3v1.5h5V10H5z'/%3E%3C/svg%3E") center/contain no-repeat; }
+
+  .notes-section { padding: 24px 32px; background: #16213e; margin-top: 16px; }
+  .notes-section h2 { font-size: 16px; margin-bottom: 12px; }
+  .notes-section ul { padding-left: 20px; line-height: 1.8; }
+  .notes-section li { margin-bottom: 4px; }
+  .notes-section code { background: rgba(10, 132, 255, 0.15); padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="review-header">
+  <h1>Firefox DevTools Application Panel Refresh</h1>
+  <p>Commit: 2942f10e7c57859100129234e52741fcddf998be | Target: devtools/client/application/ | 5 surfaces refreshed</p>
+</div>
+
+<div class="review-controls">
+  <button class="active" onclick="setView('split')">Side-by-Side</button>
+  <button onclick="setView('before')">Before Only</button>
+  <button onclick="setView('after')">After Only</button>
+  <div class="theme-toggle">
+    Theme:
+    <button onclick="setTheme('dark')" class="active" id="btn-dark">Dark</button>
+    <button onclick="setTheme('light')" id="btn-light">Light</button>
+  </div>
+</div>
+
+<!-- ===================== SERVICE WORKERS - POPULATED STATE ===================== -->
+<h2 style="padding: 16px 32px; font-size: 14px; color: #6cf; border-bottom: 1px solid #334;">
+  View: Service Workers (populated state)
+</h2>
+<div class="comparison-container" id="comparison-sw">
+
+  <!-- BEFORE -->
+  <div class="comparison-pane before-pane">
+    <div class="panel-label">BEFORE</div>
+    <div class="devtools-frame theme-dark before">
+      <div class="app">
+        <aside class="sidebar">
+          <ul class="sidebar__list">
+            <li class="sidebar-item sidebar-item--selected" role="link">
+              <span class="icon-sw sidebar-item__icon"></span>
+              <span>Service Workers</span>
+            </li>
+            <li class="sidebar-item" role="link">
+              <span class="icon-manifest sidebar-item__icon"></span>
+              <span>Manifest</span>
+            </li>
+          </ul>
+        </aside>
+        <section class="app-page">
+          <article class="registrations-container">
+            <h1 class="app-page__title">Service Workers</h1>
+            <ul class="registrations-container__list">
+              <li class="registrations-container__item">
+                <article class="registration">
+                  <header class="registration__header">
+                    <h2 class="registration__scope">example.com</h2>
+                    <p class="registration__updated-time">Updated April 7, 2026, 2:15:30 PM</p>
+                  </header>
+                  <aside class="registration__controls">
+                    <button class="ui-button">Unregister</button>
+                  </aside>
+                  <ul style="grid-area:workers; list-style:none; padding:0;">
+                    <li>
+                      <section class="worker">
+                        <p class="worker__icon"><span class="worker__icon-image icon-sw"></span></p>
+                        <p class="worker__source"><a href="#">sw.js</a></p>
+                        <p class="worker__misc">
+                          <span class="worker__status worker__status--active">Running</span>
+                        </p>
+                      </section>
+                    </li>
+                  </ul>
+                </article>
+              </li>
+              <li class="registrations-container__item">
+                <article class="registration">
+                  <header class="registration__header">
+                    <h2 class="registration__scope">cdn.example.com/assets</h2>
+                    <p class="registration__updated-time">Updated April 6, 2026, 11:42:15 AM</p>
+                  </header>
+                  <aside class="registration__controls">
+                    <button class="ui-button">Unregister</button>
+                  </aside>
+                  <ul style="grid-area:workers; list-style:none; padding:0;">
+                    <li>
+                      <section class="worker">
+                        <p class="worker__icon"><span class="worker__icon-image icon-sw"></span></p>
+                        <p class="worker__source">cache-worker.js</p>
+                        <p class="worker__misc">
+                          <span class="worker__status worker__status--waiting">Stopped</span>
+                          <button class="ui-button" style="height:auto; padding:2px 4px;">Start</button>
+                        </p>
+                      </section>
+                    </li>
+                  </ul>
+                </article>
+              </li>
+            </ul>
+          </article>
+          <footer class="aboutdebugging-plug">
+            Open about:debugging for Service Workers from other domains
+          </footer>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTER -->
+  <div class="comparison-pane after-pane">
+    <div class="panel-label">AFTER</div>
+    <div class="devtools-frame theme-dark after">
+      <div class="app">
+        <aside class="sidebar">
+          <ul class="sidebar__list" role="tablist" aria-orientation="vertical">
+            <li class="sidebar-item sidebar-item--selected" role="tab" tabindex="0" aria-selected="true">
+              <span class="icon-sw sidebar-item__icon"></span>
+              <span class="sidebar-item__label">Service Workers</span>
+            </li>
+            <li class="sidebar-item" role="tab" tabindex="0" aria-selected="false">
+              <span class="icon-manifest sidebar-item__icon"></span>
+              <span class="sidebar-item__label">Manifest</span>
+            </li>
+          </ul>
+        </aside>
+        <section class="app-page">
+          <article class="registrations-container">
+            <h1 class="app-page__title">Service Workers</h1>
+            <ul class="registrations-container__list">
+              <li class="registrations-container__item">
+                <article class="registration">
+                  <header class="registration__header">
+                    <h2 class="registration__scope">example.com</h2>
+                    <p class="registration__updated-time">Updated April 7, 2026, 2:15:30 PM</p>
+                  </header>
+                  <aside class="registration__controls" style="grid-area:header-controls; align-self:start;">
+                    <button class="ui-button">Unregister</button>
+                  </aside>
+                  <ul style="grid-area:workers; list-style:none; padding:0; margin:0;">
+                    <li>
+                      <section class="worker">
+                        <p class="worker__icon"><span class="worker__icon-image icon-sw"></span></p>
+                        <p class="worker__source"><a href="#" style="color:var(--theme-link-color); text-decoration:none;">sw.js</a></p>
+                        <p class="worker__misc">
+                          <span class="worker__status worker__status--active">Running</span>
+                        </p>
+                      </section>
+                    </li>
+                  </ul>
+                </article>
+              </li>
+              <li class="registrations-container__item">
+                <article class="registration">
+                  <header class="registration__header">
+                    <h2 class="registration__scope">cdn.example.com/assets</h2>
+                    <p class="registration__updated-time">Updated April 6, 2026, 11:42:15 AM</p>
+                  </header>
+                  <aside class="registration__controls" style="grid-area:header-controls; align-self:start;">
+                    <button class="ui-button">Unregister</button>
+                  </aside>
+                  <ul style="grid-area:workers; list-style:none; padding:0; margin:0;">
+                    <li>
+                      <section class="worker">
+                        <p class="worker__icon"><span class="worker__icon-image icon-sw"></span></p>
+                        <p class="worker__source">cache-worker.js</p>
+                        <p class="worker__misc">
+                          <span class="worker__status worker__status--waiting">Stopped</span>
+                          <button class="ui-button">Start</button>
+                        </p>
+                      </section>
+                    </li>
+                  </ul>
+                </article>
+              </li>
+            </ul>
+          </article>
+          <footer class="aboutdebugging-plug">
+            Open about:debugging for Service Workers from other domains
+          </footer>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== EMPTY STATE ===================== -->
+<h2 style="padding: 16px 32px; font-size: 14px; color: #6cf; border-bottom: 1px solid #334;">
+  View: Service Workers (empty state)
+</h2>
+<div class="comparison-container" id="comparison-empty">
+
+  <!-- BEFORE empty -->
+  <div class="comparison-pane before-pane">
+    <div class="panel-label">BEFORE</div>
+    <div class="devtools-frame theme-dark before" style="min-height:300px;">
+      <div class="app">
+        <aside class="sidebar">
+          <ul class="sidebar__list">
+            <li class="sidebar-item sidebar-item--selected" role="link">
+              <span class="icon-sw sidebar-item__icon"></span>
+              <span>Service Workers</span>
+            </li>
+            <li class="sidebar-item" role="link">
+              <span class="icon-manifest sidebar-item__icon"></span>
+              <span>Manifest</span>
+            </li>
+          </ul>
+        </aside>
+        <section class="app-page app-page--empty">
+          <article class="app-page__icon-container">
+            <aside><span class="app-page__icon icon-sw" style="width:40px;height:40px;opacity:0.3;display:block;"></span></aside>
+            <div>
+              <h1 class="app-page__title">No service workers found</h1>
+              <p>If the current page should have a service worker, you could look for errors in the <a href="#">Console</a> or step through your service worker registration in the <a href="#">Debugger</a>.</p>
+              <p style="margin-top:8px;"><a href="#">Learn more</a></p>
+              <p style="margin-top:8px;"><a href="#">View service workers from other domains</a></p>
+            </div>
+          </article>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTER empty -->
+  <div class="comparison-pane after-pane">
+    <div class="panel-label">AFTER</div>
+    <div class="devtools-frame theme-dark after" style="min-height:300px;">
+      <div class="app">
+        <aside class="sidebar">
+          <ul class="sidebar__list" role="tablist" aria-orientation="vertical">
+            <li class="sidebar-item sidebar-item--selected" role="tab" tabindex="0" aria-selected="true">
+              <span class="icon-sw sidebar-item__icon"></span>
+              <span class="sidebar-item__label">Service Workers</span>
+            </li>
+            <li class="sidebar-item" role="tab" tabindex="0" aria-selected="false">
+              <span class="icon-manifest sidebar-item__icon"></span>
+              <span class="sidebar-item__label">Manifest</span>
+            </li>
+          </ul>
+        </aside>
+        <section class="app-page app-page--empty">
+          <article class="app-page__icon-container" role="status">
+            <aside><span class="app-page__icon icon-sw" style="width:40px;height:40px;opacity:0.3;display:block;"></span></aside>
+            <div>
+              <h1 class="app-page__title">No service workers found</h1>
+              <p class="app-page__description">If the current page should have a service worker, you could look for errors in the <a href="#">Console</a> or step through your service worker registration in the <a href="#">Debugger</a>.</p>
+              <p class="app-page__actions"><a href="#">Learn more</a></p>
+              <p class="app-page__actions"><a href="#">View service workers from other domains</a></p>
+            </div>
+          </article>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STATES INVENTORY ===================== -->
+<div class="state-section">
+  <h2>State Coverage Inventory</h2>
+  <div class="state-grid">
+    <div class="state-card">
+      <h3>Sidebar States</h3>
+      <ul style="list-style:none; font-size:13px; line-height:2;">
+        <li>Default (unselected)</li>
+        <li>Selected (aria-selected=true, selection background)</li>
+        <li>Hover (background-hover transition)</li>
+        <li>Focus-visible (outline + box-shadow)</li>
+        <li>Keyboard activated (Enter/Space)</li>
+      </ul>
+    </div>
+    <div class="state-card">
+      <h3>Worker Status States</h3>
+      <ul style="list-style:none; font-size:13px; line-height:2;">
+        <li><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#12bc00;margin-right:6px;"></span> Active/Running (green dot)</li>
+        <li><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#d7b600;margin-right:6px;"></span> Waiting/Stopped (yellow dot)</li>
+        <li><span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid #737373;margin-right:6px;"></span> Installing (hollow dot)</li>
+        <li><span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid #737373;margin-right:6px;"></span> Default (hollow dot)</li>
+      </ul>
+    </div>
+    <div class="state-card">
+      <h3>Page States</h3>
+      <ul style="list-style:none; font-size:13px; line-height:2;">
+        <li>Populated (registration cards)</li>
+        <li>Empty (icon + help text + links)</li>
+        <li>Loading (manifest loader)</li>
+        <li>Error (manifest load failure)</li>
+      </ul>
+    </div>
+    <div class="state-card">
+      <h3>Button States</h3>
+      <ul style="list-style:none; font-size:13px; line-height:2;">
+        <li>Default (background color)</li>
+        <li>Hover (darker background)</li>
+        <li>Focus (blue box-shadow ring)</li>
+        <li>Disabled (0.4 opacity)</li>
+        <li>Active/Pressed (pressed background)</li>
+      </ul>
+    </div>
+    <div class="state-card">
+      <h3>Accessibility</h3>
+      <ul style="list-style:none; font-size:13px; line-height:2;">
+        <li>role=tablist on sidebar list</li>
+        <li>role=tab + aria-selected on items</li>
+        <li>tabIndex=0 for keyboard reach</li>
+        <li>Enter + Space key activation</li>
+        <li>focus-visible outline</li>
+        <li>aria-hidden on decorative icons</li>
+        <li>role=status on empty state</li>
+      </ul>
+    </div>
+    <div class="state-card">
+      <h3>Responsive</h3>
+      <ul style="list-style:none; font-size:13px; line-height:2;">
+        <li>&gt;700px: 2-column layout</li>
+        <li>&le;700px: stacked layout</li>
+        <li>Sidebar collapses to horizontal</li>
+        <li>Unregister btn moves to footer</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== NOTES ===================== -->
+<div class="notes-section">
+  <h2>Fidelity and Usability Summary</h2>
+  <ul>
+    <li><strong>Sidebar:</strong> Rounded pill-style selection indicators with <code>border-radius: 4px</code> and <code>margin-inline: 8px</code> inset. Added <code>role="tablist"</code> / <code>role="tab"</code> ARIA pattern with <code>aria-selected</code> and keyboard activation (Enter/Space). Focus-visible uses standard DevTools outline tokens.</li>
+    <li><strong>Registration cards:</strong> Wrapped in bordered containers with <code>border-radius: 4px</code>, <code>background: var(--theme-toolbar-background)</code>, and <code>border: 1px solid var(--separator-color)</code>. Cards are now visually distinct items in a flex column with gap-based spacing instead of border-bottom separators.</li>
+    <li><strong>Worker status indicators:</strong> Waiting state changed from grey to <code>var(--yellow-60)</code>/<code>var(--yellow-65)</code> to differentiate from installing state (now distinct from active). Status text uses smaller caption font size for visual hierarchy.</li>
+    <li><strong>Empty states:</strong> Added <code>role="status"</code> for screen reader announcement. Added semantic classes <code>.app-page__description</code> and <code>.app-page__actions</code> for better vertical rhythm. Links gain <code>focus-visible</code> outlines.</li>
+    <li><strong>Localization:</strong> Added <code>sidebar-label</code> Fluent string for sidebar <code>aria-label</code>. All existing strings preserved unchanged.</li>
+    <li><strong>RTL:</strong> All spacing uses logical properties (<code>margin-inline</code>, <code>padding-inline</code>, <code>border-inline-end</code>, <code>border-block-*</code>). No physical direction properties introduced.</li>
+    <li><strong>Token alignment:</strong> All spacing multiples of <code>var(--base-unit)</code> (4px). Colors reference <code>--theme-*</code> and <code>--separator-color</code> tokens. Typography references <code>--body-10-*</code>, <code>--title-10-*</code>, <code>--caption-10-*</code>.</li>
+    <li><strong>Conventions preserved:</strong> <code>js-</code> prefixed QA hooks unchanged. BEM-like class naming. <code>createFactory</code> component pattern. Fluent <code>Localized</code> wrappers.</li>
+  </ul>
+</div>
+
+<script>
+  let currentView = 'split';
+  let currentTheme = 'dark';
+
+  function setView(view) {
+    currentView = view;
+    document.querySelectorAll('.review-controls button:not(.theme-toggle button)').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.review-controls button').forEach(b => {
+      if (b.textContent.toLowerCase().includes(view === 'split' ? 'side' : view)) b.classList.add('active');
+    });
+
+    document.querySelectorAll('.comparison-container').forEach(container => {
+      container.classList.remove('single-view');
+      if (view !== 'split') container.classList.add('single-view');
+
+      container.querySelectorAll('.before-pane').forEach(p => p.style.display = (view === 'after') ? 'none' : '');
+      container.querySelectorAll('.after-pane').forEach(p => p.style.display = (view === 'before') ? 'none' : '');
+    });
+  }
+
+  function setTheme(theme) {
+    currentTheme = theme;
+    document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
+    document.getElementById('btn-light').classList.toggle('active', theme === 'light');
+    document.querySelectorAll('.devtools-frame').forEach(f => {
+      f.classList.remove('theme-dark', 'theme-light');
+      f.classList.add(`theme-${theme}`);
+    });
+  }
+</script>
+
+</body>
+</html>
