@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firefox Application Panel - Refreshed Preview</title>
+  <style>
+    /* === Simulated DevTools Theme Variables === */
+    :root {
+      --base-unit: 4px;
+      --grey-10: #f9f9fa;
+      --grey-20: #ededf0;
+      --grey-25: #e0e0e2;
+      --grey-30: #d7d7db;
+      --grey-40: #b1b1b3;
+      --grey-50: #737373;
+      --grey-55: #5c5c5f;
+      --grey-60: #4a4a4f;
+      --grey-70: #38383d;
+      --grey-80: #2a2a2e;
+      --grey-85: #1b1b1d;
+      --grey-90: #0c0c0d;
+      --grey-90-a10: rgba(12, 12, 13, 0.1);
+      --grey-90-a20: rgba(12, 12, 13, 0.2);
+      --grey-90-a30: rgba(12, 12, 13, 0.3);
+      --blue-50: #0a84ff;
+      --blue-50-a30: rgba(10, 132, 255, 0.3);
+      --blue-60: #0060df;
+      --green-50: #30e60b;
+      --green-60: #12bc00;
+      --red-50: #ff0039;
+
+      --theme-body-background: white;
+      --theme-body-emphasized-background: var(--grey-10);
+      --theme-body-color: var(--grey-90);
+      --theme-toolbar-background: var(--grey-10);
+      --theme-toolbar-background-hover: rgba(221, 225, 228, 0.66);
+      --theme-toolbar-color: var(--grey-90);
+      --theme-selection-background: var(--blue-60);
+      --theme-selection-color: white;
+      --theme-splitter-color: var(--grey-25);
+      --theme-text-color-alt: var(--grey-50);
+      --theme-link-color: var(--blue-60);
+      --theme-icon-color: var(--grey-50);
+      --theme-focus-outline-color: var(--blue-50);
+      --theme-focus-outline-size: 2px;
+      --theme-focus-outline: var(--theme-focus-outline-size) solid var(--theme-focus-outline-color);
+      --theme-outline-offset: 0px;
+      --theme-outline-box-shadow-size: calc(2px + var(--theme-focus-outline-size) + var(--theme-outline-offset));
+      --theme-body-background: white;
+      --theme-outline-box-shadow: 0 0 0 var(--theme-outline-box-shadow-size) var(--theme-body-background);
+
+      --caption-10-font-size: 11px;
+      --caption-10-font-weight: 400;
+      --body-10-font-size: 13px;
+      --body-10-font-weight: 400;
+      --title-10-font-size: 13px;
+      --title-10-font-weight: 600;
+      --title-20-font-size: 17px;
+      --title-20-font-weight: 400;
+
+      --separator-color: var(--theme-splitter-color);
+      --bg-color: var(--theme-toolbar-background);
+      --highlight-color: var(--theme-toolbar-background-hover);
+      --dimmed-icon-color: #d3d3d3;
+      --base-line-height: 1.8;
+      --list-line-height: 1.25;
+
+      --button-text-color: var(--grey-90);
+      --button-background-color: var(--grey-90-a10);
+      --button-background-hover-color: var(--grey-90-a20);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: var(--body-10-font-size);
+      line-height: var(--base-line-height);
+      color: var(--theme-body-color);
+      background: var(--theme-body-background);
+    }
+    a { color: var(--theme-link-color); text-decoration: underline; cursor: pointer; }
+    p { margin: 0; }
+    ul { line-height: var(--list-line-height); }
+
+    /* === App Layout === */
+    .app {
+      display: grid;
+      grid-template-columns: calc(var(--base-unit) * 50) auto;
+      height: 100vh;
+      min-width: calc(var(--base-unit) * 90);
+    }
+
+    /* === Sidebar (REFRESHED) === */
+    .sidebar {
+      background-color: var(--bg-color);
+      border-inline-end: 1px solid var(--separator-color);
+      min-height: 100vh;
+    }
+
+    .sidebar__list {
+      list-style: none;
+      padding: calc(var(--base-unit) * 2) 0;
+      margin: 0;
+      font-size: var(--body-10-font-size);
+      font-weight: var(--body-10-font-weight);
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--base-unit));
+    }
+
+    .sidebar-item {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-gap: calc(var(--base-unit) * 2);
+      padding: calc(var(--base-unit) * 2) calc(var(--base-unit) * 4);
+      margin-inline: calc(var(--base-unit) * 2);
+      border-radius: calc(var(--base-unit));
+      user-select: none;
+      cursor: pointer;
+      align-items: center;
+      position: relative;
+    }
+
+    .sidebar-item:focus-visible {
+      outline: var(--theme-focus-outline);
+      outline-offset: var(--theme-outline-offset);
+      box-shadow: var(--theme-outline-box-shadow);
+    }
+
+    .sidebar-item--selected {
+      background-color: var(--theme-selection-background);
+      color: var(--theme-selection-color);
+    }
+
+    .sidebar-item:not(.sidebar-item--selected):hover {
+      background-color: var(--highlight-color);
+    }
+
+    .sidebar-item__icon {
+      height: calc(var(--base-unit) * 4);
+      width: calc(var(--base-unit) * 4);
+      fill: currentColor;
+    }
+
+    /* === Page Switcher (REFRESHED) === */
+    .page-switcher { overflow-y: auto; }
+
+    .app-page {
+      padding: calc(var(--base-unit) * 4) calc(var(--base-unit) * 6);
+      user-select: none;
+      overflow-y: auto;
+    }
+
+    .app-page__title {
+      font-size: var(--title-20-font-size);
+      font-weight: var(--title-20-font-weight);
+      margin: 0;
+      margin-block-end: calc(var(--base-unit) * 2);
+    }
+
+    /* === Registration List (REFRESHED) === */
+    .registrations-container { flex-grow: 1; }
+
+    .registrations-container__count {
+      font-size: var(--caption-10-font-size);
+      color: var(--theme-text-color-alt);
+      margin-block-end: calc(var(--base-unit) * 3);
+    }
+
+    .registrations-container__list {
+      padding-inline-start: 0;
+      margin: 0;
+    }
+
+    .registrations-container__item {
+      list-style-type: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .registrations-container__item:not(:last-child) {
+      margin-block-end: calc(var(--base-unit) * 3);
+    }
+
+    /* === Registration Card (REFRESHED) === */
+    .registration {
+      line-height: 1.5;
+      font-size: var(--body-10-font-size);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(calc(var(--base-unit) * 6), auto) 1fr auto;
+      grid-column-gap: calc(4 * var(--base-unit));
+      grid-row-gap: calc(2 * var(--base-unit));
+      grid-template-areas:
+        "header          header-controls"
+        "workers         workers"
+        "footer-controls footer-controls";
+      padding: calc(var(--base-unit) * 3);
+      border-radius: calc(var(--base-unit));
+      background-color: var(--theme-body-emphasized-background);
+    }
+
+    .registration__controls {
+      grid-area: header-controls;
+      align-self: start;
+    }
+
+    .registration__header { grid-area: header; }
+
+    .registration__scope {
+      font-size: var(--title-10-font-size);
+      font-weight: var(--title-10-font-weight);
+      user-select: text;
+      margin: 0;
+    }
+
+    .registration__updated-time {
+      color: var(--theme-text-color-alt);
+      font-size: var(--caption-10-font-size);
+    }
+
+    .registration__workers {
+      grid-area: workers;
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .registration__workers-item:not(:first-child) {
+      margin-block-start: calc(var(--base-unit) * 2);
+      padding-block-start: calc(var(--base-unit) * 2);
+      border-block-start: 1px solid var(--separator-color);
+    }
+
+    /* === Worker (REFRESHED) === */
+    .worker {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-areas:
+        "icon  source"
+        "icon  misc";
+      column-gap: calc(var(--base-unit) * 2);
+      row-gap: calc(var(--base-unit));
+      align-items: baseline;
+      line-height: calc(var(--base-unit) * 5);
+      font-size: var(--body-10-font-size);
+    }
+
+    .worker__icon { grid-area: icon; align-self: center; }
+
+    .worker__icon-image {
+      width: calc(var(--base-unit) * 4);
+      height: calc(var(--base-unit) * 4);
+      fill: var(--theme-icon-color, currentColor);
+    }
+
+    .worker__source {
+      grid-area: source;
+      user-select: text;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .worker__source a { text-decoration: none; }
+    .worker__source a:hover { text-decoration: underline; }
+
+    .worker__misc {
+      grid-area: misc;
+      display: flex;
+      align-items: center;
+      gap: calc(var(--base-unit) * 2);
+    }
+
+    .worker__status {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--base-unit));
+      font-size: var(--caption-10-font-size);
+      text-transform: capitalize;
+      padding: 0 calc(var(--base-unit) * 2);
+      border-radius: calc(var(--base-unit) * 2);
+      line-height: calc(var(--base-unit) * 5);
+      --status-bg-color: transparent;
+      --status-border-color: transparent;
+    }
+
+    .worker__status::before {
+      content: "";
+      width: calc(var(--base-unit) * 2);
+      height: calc(var(--base-unit) * 2);
+      display: inline-block;
+      flex-shrink: 0;
+      background: var(--status-bg-color);
+      border: 1px solid var(--status-border-color);
+      border-radius: 100%;
+    }
+
+    .worker__status--active {
+      --status-bg-color: var(--green-60);
+      --status-border-color: var(--green-60);
+      background-color: color-mix(in srgb, var(--green-60) 10%, transparent);
+    }
+
+    .worker__status--waiting {
+      --status-bg-color: var(--theme-text-color-alt);
+      --status-border-color: var(--theme-text-color-alt);
+      background-color: var(--theme-body-emphasized-background);
+    }
+
+    .worker__status--installing {
+      --status-bg-color: transparent;
+      --status-border-color: var(--theme-text-color-alt);
+      background-color: var(--theme-body-emphasized-background);
+    }
+
+    /* === UIButton === */
+    .ui-button {
+      appearance: none;
+      transition: background-color 0.05s ease-in-out;
+      margin: 0;
+      height: calc(var(--base-unit) * 6);
+      padding-inline: calc(2 * var(--base-unit));
+      border: none;
+      border-radius: calc(var(--base-unit) / 2);
+      color: var(--button-text-color);
+      background: var(--button-background-color);
+      font-size: var(--caption-10-font-size);
+      cursor: pointer;
+    }
+
+    .ui-button:hover {
+      background: var(--button-background-hover-color);
+    }
+
+    .ui-button--micro {
+      height: auto;
+      padding: calc(var(--base-unit) * 0.5) var(--base-unit);
+    }
+
+    /* === About Debugging Plug === */
+    .aboutdebugging-plug {
+      padding-block: calc(var(--base-unit) * 3);
+      border-block-start: 1px solid var(--separator-color);
+      display: flex;
+      flex-direction: row;
+      column-gap: calc(var(--base-unit) * 2);
+      align-items: baseline;
+      font-size: var(--body-10-font-size);
+    }
+
+    .aboutdebugging-plug::before {
+      flex: 0 0 auto;
+      width: calc(var(--base-unit) * 4);
+      height: calc(var(--base-unit) * 4);
+      content: "";
+      background: var(--theme-icon-color, currentColor);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zm0 2.5a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zM6.5 7h2l.5.5v4l-.5.5h-2L6 11.5v-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+      position: relative;
+      top: 3px;
+    }
+
+    /* === Panel title for sections === */
+    .panel-section-title {
+      display: flex;
+      align-items: center;
+      gap: calc(var(--base-unit) * 2);
+    }
+
+    /* SVG icons inline */
+    .icon-sw {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+  <main class="app" role="main">
+    <!-- Sidebar -->
+    <aside class="sidebar js-sidebar">
+      <ul class="sidebar__list" role="tablist">
+        <li class="sidebar-item js-sidebar-service-workers sidebar-item--selected"
+            role="tab" tabindex="0" aria-selected="true">
+          <svg class="sidebar-item__icon" viewBox="0 0 16 16"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-1.5 3h3l.5.5v2.793l1.854 1.853-.354.354-.5.5-.354.354L8.5 8.207V4.5z"/></svg>
+          <span class="devtools-ellipsis-text">Service Workers</span>
+        </li>
+        <li class="sidebar-item js-sidebar-manifest"
+            role="tab" tabindex="0" aria-selected="false">
+          <svg class="sidebar-item__icon" viewBox="0 0 16 16"><path d="M3 1h10a2 2 0 012 2v10a2 2 0 01-2 2H3a2 2 0 01-2-2V3a2 2 0 012-2zm1 3v2h8V4H4zm0 4v2h6V8H4z"/></svg>
+          <span class="devtools-ellipsis-text">Manifest</span>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Content Area -->
+    <div role="tabpanel" class="page-switcher">
+      <section class="app-page js-service-workers-page">
+        <article class="registrations-container" key="registrations-container">
+          <h1 class="app-page__title">Service Workers</h1>
+          <p class="registrations-container__count">2 registrations</p>
+
+          <ul class="registrations-container__list">
+            <!-- Registration 1: Active worker -->
+            <li class="registrations-container__item">
+              <article class="registration js-sw-container">
+                <header class="registration__header">
+                  <h2 class="registration__scope devtools-ellipsis-text" title="https://example.com/app">
+                    example.com/app
+                  </h2>
+                  <p class="registration__updated-time">
+                    Updated <time>April 7, 2026, 2:30:45 PM</time>
+                  </p>
+                </header>
+                <aside class="registration__controls">
+                  <button class="ui-button js-unregister-button">Unregister</button>
+                </aside>
+                <ul class="registration__workers">
+                  <li class="registration__workers-item">
+                    <section class="worker js-sw-worker">
+                      <p class="worker__icon">
+                        <svg class="worker__icon-image" viewBox="0 0 16 16"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-1.5 3h3l.5.5v2.793l1.854 1.853-.354.354-.5.5-.354.354L8.5 8.207V4.5z"/></svg>
+                      </p>
+                      <p class="worker__source">
+                        <a href="#" class="js-inspect-link">
+                          <span class="js-source-url">sw.js</span>
+                        </a>
+                      </p>
+                      <p class="worker__misc">
+                        <span class="js-worker-status worker__status worker__status--active">Running</span>
+                      </p>
+                    </section>
+                  </li>
+                </ul>
+              </article>
+            </li>
+
+            <!-- Registration 2: Stopped worker -->
+            <li class="registrations-container__item">
+              <article class="registration js-sw-container">
+                <header class="registration__header">
+                  <h2 class="registration__scope devtools-ellipsis-text" title="https://example.com/api">
+                    example.com/api
+                  </h2>
+                  <p class="registration__updated-time">
+                    Updated <time>April 6, 2026, 10:15:22 AM</time>
+                  </p>
+                </header>
+                <aside class="registration__controls">
+                  <button class="ui-button js-unregister-button">Unregister</button>
+                </aside>
+                <ul class="registration__workers">
+                  <li class="registration__workers-item">
+                    <section class="worker js-sw-worker">
+                      <p class="worker__icon">
+                        <svg class="worker__icon-image" viewBox="0 0 16 16"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-1.5 3h3l.5.5v2.793l1.854 1.853-.354.354-.5.5-.354.354L8.5 8.207V4.5z"/></svg>
+                      </p>
+                      <p class="worker__source">
+                        <span class="js-source-url">api-worker.js</span>
+                      </p>
+                      <p class="worker__misc">
+                        <span class="js-worker-status worker__status worker__status--waiting">Stopped</span>
+                        <button class="ui-button ui-button--micro js-start-button">Start</button>
+                      </p>
+                    </section>
+                  </li>
+                </ul>
+              </article>
+            </li>
+          </ul>
+        </article>
+
+        <footer class="aboutdebugging-plug">
+          <p>Open <a>about:debugging</a> for Service Workers from other domains</p>
+        </footer>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Interactive sidebar
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+      const handler = () => {
+        document.querySelectorAll('.sidebar-item').forEach(i => {
+          i.classList.remove('sidebar-item--selected');
+          i.setAttribute('aria-selected', 'false');
+        });
+        item.classList.add('sidebar-item--selected');
+        item.setAttribute('aria-selected', 'true');
+      };
+      item.addEventListener('click', handler);
+      item.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handler();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

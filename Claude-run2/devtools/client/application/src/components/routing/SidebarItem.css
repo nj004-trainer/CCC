@@ -1,0 +1,42 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sidebar list items
+ */
+
+.sidebar-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-gap: calc(var(--base-unit) * 2);
+  padding: calc(var(--base-unit) * 2) calc(var(--base-unit) * 4);
+  margin-inline: calc(var(--base-unit) * 2);
+  border-radius: calc(var(--base-unit));
+  user-select: none;
+  cursor: pointer;
+  align-items: center;
+  position: relative;
+}
+
+.sidebar-item:focus-visible {
+  outline: var(--theme-focus-outline);
+  outline-offset: var(--theme-outline-offset);
+  box-shadow: var(--theme-outline-box-shadow);
+}
+
+.sidebar-item--selected {
+  background-color: var(--theme-selection-background);
+  color: var(--theme-selection-color);
+}
+
+.sidebar-item:not(.sidebar-item--selected):hover {
+  background-color: var(--highlight-color);
+}
+
+.sidebar-item__icon {
+  height: calc(var(--base-unit) * 4);
+  width: calc(var(--base-unit) * 4);
+  -moz-context-properties: fill;
+  fill: currentColor;
+}

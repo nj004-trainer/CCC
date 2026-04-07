@@ -1,0 +1,105 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The current layout of a service worker item is
+ *
+ *  +------------+------------------------------+
+ *  |     Worker | script_name                  |
+ *  |     Icon   |------------------------------|
+ *  |            | status    start_button       |
+ *  +------------+------------------------------+
+ */
+
+.worker {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon  source"
+    "icon  misc";
+  column-gap: calc(var(--base-unit) * 2);
+  row-gap: calc(var(--base-unit));
+  align-items: baseline;
+
+  line-height: calc(var(--base-unit) * 5);
+  font-size: var(--body-10-font-size);
+}
+
+.worker__icon {
+  grid-area: icon;
+  align-self: center;
+}
+
+.worker__icon-image {
+  width: calc(var(--base-unit) * 4);
+  height: calc(var(--base-unit) * 4);
+  -moz-context-properties: fill;
+  fill: var(--theme-icon-color, currentColor);
+}
+
+.worker__source {
+  grid-area: source;
+  user-select: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worker__source a {
+  text-decoration: none;
+}
+
+.worker__source a:hover {
+  text-decoration: underline;
+}
+
+.worker__misc {
+  grid-area: misc;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--base-unit) * 2);
+}
+
+.worker__status {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--base-unit));
+  font-size: var(--caption-10-font-size);
+  text-transform: capitalize;
+  padding: 0 calc(var(--base-unit) * 2);
+  border-radius: calc(var(--base-unit) * 2);
+  line-height: calc(var(--base-unit) * 5);
+  --status-bg-color: transparent;
+  --status-border-color: transparent;
+}
+
+.worker__status::before {
+  content: "";
+  width: calc(var(--base-unit) * 2);
+  height: calc(var(--base-unit) * 2);
+  display: inline-block;
+  flex-shrink: 0;
+  background: var(--status-bg-color);
+  border: 1px solid var(--status-border-color);
+  border-radius: 100%;
+}
+
+.worker__status--active {
+  --status-bg-color: var(--green-60);
+  --status-border-color: var(--green-60);
+  background-color: color-mix(in srgb, var(--green-60) 10%, transparent);
+}
+
+.worker__status--waiting {
+  --status-bg-color: var(--theme-text-color-alt);
+  --status-border-color: var(--theme-text-color-alt);
+  background-color: var(--theme-body-emphasized-background);
+}
+
+.worker__status--installing,
+.worker__status--default {
+  --status-bg-color: transparent;
+  --status-border-color: var(--theme-text-color-alt);
+  background-color: var(--theme-body-emphasized-background);
+}

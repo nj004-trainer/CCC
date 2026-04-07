@@ -1,0 +1,387 @@
+diff --git a/devtools/client/application/src/components/routing/PageSwitcher.css b/devtools/client/application/src/components/routing/PageSwitcher.css
+index 2bac3659cb3a..1a5605002dab 100644
+--- a/devtools/client/application/src/components/routing/PageSwitcher.css
++++ b/devtools/client/application/src/components/routing/PageSwitcher.css
+@@ -6,8 +6,12 @@
+  * Page container for worker + manifest views
+  */
+ 
++.page-switcher {
++  overflow-y: auto;
++}
++
+ .app-page {
+-  padding: calc(var(--base-unit) * 3) calc(var(--base-unit) * 8);
++  padding: calc(var(--base-unit) * 4) calc(var(--base-unit) * 6);
+   user-select: none;
+   overflow-y: auto;
+ }
+@@ -24,6 +28,7 @@
+   font-size: var(--title-20-font-size);
+   font-weight: var(--title-20-font-weight);
+   margin: 0;
++  margin-block-end: calc(var(--base-unit) * 2);
+ }
+ 
+ .app-page__icon-container {
+diff --git a/devtools/client/application/src/components/routing/PageSwitcher.js b/devtools/client/application/src/components/routing/PageSwitcher.js
+index aa4cc8652108..243a3055e097 100644
+--- a/devtools/client/application/src/components/routing/PageSwitcher.js
++++ b/devtools/client/application/src/components/routing/PageSwitcher.js
+@@ -12,6 +12,10 @@ const {
+   connect,
+ } = require("resource://devtools/client/shared/vendor/react-redux.js");
+ 
++const {
++  div,
++} = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
++
+ const {
+   PAGE_TYPES,
+ } = require("resource://devtools/client/application/src/constants.js");
+@@ -52,7 +56,13 @@ class PageSwitcher extends PureComponent {
+         return null;
+     }
+ 
+-    return component;
++    return div(
++      {
++        role: "tabpanel",
++        className: "page-switcher",
++      },
++      component
++    );
+   }
+ }
+ 
+diff --git a/devtools/client/application/src/components/routing/Sidebar.css b/devtools/client/application/src/components/routing/Sidebar.css
+index f1554aae6b75..a20ecb5a99ba 100644
+--- a/devtools/client/application/src/components/routing/Sidebar.css
++++ b/devtools/client/application/src/components/routing/Sidebar.css
+@@ -26,7 +26,20 @@
+ 
+ .sidebar__list {
+   list-style: none;
+-  padding: 0;
++  padding: calc(var(--base-unit) * 2) 0;
++  margin: 0;
+   font-size: var(--body-10-font-size);
+   font-weight: var(--body-10-font-weight);
++  display: flex;
++  flex-direction: column;
++  gap: calc(var(--base-unit));
++}
++
++/* horizontal layout for narrow viewports */
++@media (max-width: 700px) {
++  .sidebar__list {
++    flex-direction: row;
++    padding: calc(var(--base-unit)) calc(var(--base-unit) * 2);
++    gap: 0;
++  }
+ }
+diff --git a/devtools/client/application/src/components/routing/Sidebar.js b/devtools/client/application/src/components/routing/Sidebar.js
+index fbb093b7b3f2..56468060b7d3 100644
+--- a/devtools/client/application/src/components/routing/Sidebar.js
++++ b/devtools/client/application/src/components/routing/Sidebar.js
+@@ -56,6 +56,7 @@ class Sidebar extends PureComponent {
+       ul(
+         {
+           className: "sidebar__list",
++          role: "tablist",
+         },
+         navItems.map(page => {
+           return SidebarItem({
+diff --git a/devtools/client/application/src/components/routing/SidebarItem.css b/devtools/client/application/src/components/routing/SidebarItem.css
+index 82adaef8320b..87d4cae9e5fd 100644
+--- a/devtools/client/application/src/components/routing/SidebarItem.css
++++ b/devtools/client/application/src/components/routing/SidebarItem.css
+@@ -9,10 +9,20 @@
+ .sidebar-item {
+   display: grid;
+   grid-template-columns: auto 1fr;
+-  grid-gap: var(--base-unit);
+-  padding: calc(var(--base-unit)) calc(var(--base-unit) * 6);
++  grid-gap: calc(var(--base-unit) * 2);
++  padding: calc(var(--base-unit) * 2) calc(var(--base-unit) * 4);
++  margin-inline: calc(var(--base-unit) * 2);
++  border-radius: calc(var(--base-unit));
+   user-select: none;
+   cursor: pointer;
++  align-items: center;
++  position: relative;
++}
++
++.sidebar-item:focus-visible {
++  outline: var(--theme-focus-outline);
++  outline-offset: var(--theme-outline-offset);
++  box-shadow: var(--theme-outline-box-shadow);
+ }
+ 
+ .sidebar-item--selected {
+diff --git a/devtools/client/application/src/components/routing/SidebarItem.js b/devtools/client/application/src/components/routing/SidebarItem.js
+index 4d3ad1cb777d..d6fbeaccb60d 100644
+--- a/devtools/client/application/src/components/routing/SidebarItem.js
++++ b/devtools/client/application/src/components/routing/SidebarItem.js
+@@ -57,16 +57,26 @@ class SidebarItem extends PureComponent {
+   render() {
+     const { isSelected, page } = this.props;
+ 
++    const handleSelect = () => {
++      const { dispatch } = this.props;
++      dispatch(Actions.updateSelectedPage(page));
++    };
++
+     return li(
+       {
+         className: `sidebar-item js-sidebar-${page} ${
+           isSelected ? "sidebar-item--selected" : ""
+         }`,
+-        onClick: () => {
+-          const { dispatch } = this.props;
+-          dispatch(Actions.updateSelectedPage(page));
++        onClick: handleSelect,
++        onKeyDown: e => {
++          if (e.key === "Enter" || e.key === " ") {
++            e.preventDefault();
++            handleSelect();
++          }
+         },
+-        role: "link",
++        role: "tab",
++        tabIndex: 0,
++        "aria-selected": isSelected,
+       },
+       Localized(
+         {
+diff --git a/devtools/client/application/src/components/service-workers/Registration.css b/devtools/client/application/src/components/service-workers/Registration.css
+index e37d534061e5..5292e730869b 100644
+--- a/devtools/client/application/src/components/service-workers/Registration.css
++++ b/devtools/client/application/src/components/service-workers/Registration.css
+@@ -28,6 +28,9 @@
+     "header          header-controls"
+     "workers         workers"
+     "footer-controls footer-controls";
++  padding: calc(var(--base-unit) * 3);
++  border-radius: calc(var(--base-unit));
++  background-color: var(--theme-body-emphasized-background);
+ }
+ 
+ /* vertical layout */
+@@ -42,6 +45,7 @@
+ @media (min-width: 701px) {
+   .registration__controls {
+     grid-area: header-controls;
++    align-self: start;
+   }
+ }
+ 
+@@ -60,6 +64,7 @@
+ 
+ .registration__updated-time {
+   color: var(--theme-text-color-alt);
++  font-size: var(--caption-10-font-size);
+   grid-area: timestamp;
+ }
+ 
+@@ -67,8 +72,11 @@
+   grid-area: workers;
+   list-style-type: none;
+   padding: 0;
++  margin: 0;
+ }
+ 
+ .registration__workers-item:not(:first-child) {
+   margin-block-start: calc(var(--base-unit) * 2);
++  padding-block-start: calc(var(--base-unit) * 2);
++  border-block-start: 1px solid var(--separator-color);
+ }
+diff --git a/devtools/client/application/src/components/service-workers/RegistrationList.css b/devtools/client/application/src/components/service-workers/RegistrationList.css
+index 021ed7e35120..265ed992bec8 100644
+--- a/devtools/client/application/src/components/service-workers/RegistrationList.css
++++ b/devtools/client/application/src/components/service-workers/RegistrationList.css
+@@ -35,20 +35,23 @@
+   flex-grow: 1;
+ }
+ 
++.registrations-container__count {
++  font-size: var(--caption-10-font-size);
++  color: var(--theme-text-color-alt);
++  margin-block-end: calc(var(--base-unit) * 3);
++}
++
+ .registrations-container__list {
+   padding-inline-start: 0;
++  margin: 0;
+ }
+ 
+ .registrations-container__item {
+   list-style-type: none;
+   margin: 0;
+-  padding: calc(var(--base-unit) * 5) 0;
+-}
+-
+-.registrations-container__item:first-child {
+-  padding-top: 0;
++  padding: 0;
+ }
+ 
+ .registrations-container__item:not(:last-child) {
+-  border-bottom: 1px solid var(--separator-color);
++  margin-block-end: calc(var(--base-unit) * 3);
+ }
+diff --git a/devtools/client/application/src/components/service-workers/RegistrationList.js b/devtools/client/application/src/components/service-workers/RegistrationList.js
+index a19f228a1fc3..1738f475d0d8 100644
+--- a/devtools/client/application/src/components/service-workers/RegistrationList.js
++++ b/devtools/client/application/src/components/service-workers/RegistrationList.js
+@@ -18,6 +18,7 @@ const {
+   footer,
+   h1,
+   p,
++  span,
+   ul,
+ } = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
+ 
+@@ -57,6 +58,15 @@ class RegistrationList extends PureComponent {
+             className: "app-page__title",
+           })
+         ),
++        Localized(
++          {
++            id: "serviceworker-list-registration-count",
++            $count: registrations.length,
++          },
++          p({
++            className: "registrations-container__count",
++          })
++        ),
+         ul(
+           { className: "registrations-container__list" },
+           registrations.map(registration =>
+diff --git a/devtools/client/application/src/components/service-workers/Worker.css b/devtools/client/application/src/components/service-workers/Worker.css
+index 7eb7f352a6b9..7f6fc58eb702 100644
+--- a/devtools/client/application/src/components/service-workers/Worker.css
++++ b/devtools/client/application/src/components/service-workers/Worker.css
+@@ -19,42 +19,67 @@
+     "icon  source"
+     "icon  misc";
+   column-gap: calc(var(--base-unit) * 2);
+-  row-gap: var(--base-unit);
++  row-gap: calc(var(--base-unit));
++  align-items: baseline;
+ 
+-  line-height: calc(var(--base-unit) * 4);
++  line-height: calc(var(--base-unit) * 5);
+   font-size: var(--body-10-font-size);
+ }
+ 
+ .worker__icon {
+   grid-area: icon;
++  align-self: center;
+ }
+ 
+ .worker__icon-image {
+   width: calc(var(--base-unit) * 4);
+   height: calc(var(--base-unit) * 4);
++  -moz-context-properties: fill;
++  fill: var(--theme-icon-color, currentColor);
+ }
+ 
+ .worker__source {
+   grid-area: source;
+   user-select: text;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.worker__source a {
++  text-decoration: none;
++}
++
++.worker__source a:hover {
++  text-decoration: underline;
+ }
+ 
+ .worker__misc {
+   grid-area: misc;
++  display: flex;
++  align-items: center;
++  gap: calc(var(--base-unit) * 2);
+ }
+ 
+ .worker__status {
++  display: inline-flex;
++  align-items: center;
++  gap: calc(var(--base-unit));
++  font-size: var(--caption-10-font-size);
+   text-transform: capitalize;
++  padding: 0 calc(var(--base-unit) * 2);
++  border-radius: calc(var(--base-unit) * 2);
++  line-height: calc(var(--base-unit) * 5);
+   --status-bg-color: transparent;
+   --status-border-color: transparent;
+ }
+ 
+ .worker__status::before {
+   content: "";
+-  margin-inline-end: var(--base-unit);
+   width: calc(var(--base-unit) * 2);
+   height: calc(var(--base-unit) * 2);
+   display: inline-block;
++  flex-shrink: 0;
+   background: var(--status-bg-color);
+   border: 1px solid var(--status-border-color);
+   border-radius: 100%;
+@@ -63,15 +88,18 @@
+ .worker__status--active {
+   --status-bg-color: var(--green-60);
+   --status-border-color: var(--green-60);
++  background-color: color-mix(in srgb, var(--green-60) 10%, transparent);
+ }
+ 
+ .worker__status--waiting {
+   --status-bg-color: var(--theme-text-color-alt);
+   --status-border-color: var(--theme-text-color-alt);
++  background-color: var(--theme-body-emphasized-background);
+ }
+ 
+ .worker__status--installing,
+ .worker__status--default {
+   --status-bg-color: transparent;
+   --status-border-color: var(--theme-text-color-alt);
++  background-color: var(--theme-body-emphasized-background);
+ }
+diff --git a/devtools/client/application/test/browser/browser.toml b/devtools/client/application/test/browser/browser.toml
+index b4e35d6c8a24..1823f257313f 100644
+--- a/devtools/client/application/test/browser/browser.toml
++++ b/devtools/client/application/test/browser/browser.toml
+@@ -121,6 +121,8 @@ fail-if = [
+   "a11y_checks", # Bug 1849028 clicked element may not be focusable and/or labeled
+ ]
+ 
++["browser_application_panel_sidebar-a11y.js"]
++
+ ["browser_application_panel_start-service-worker.js"]
+ fail-if = [
+   "a11y_checks", # Bug 1849028 clicked element may not be focusable and/or labeled
+diff --git a/devtools/client/locales/en-US/application.ftl b/devtools/client/locales/en-US/application.ftl
+index 240a27ae6853..7969d1f79c29 100644
+--- a/devtools/client/locales/en-US/application.ftl
++++ b/devtools/client/locales/en-US/application.ftl
+@@ -13,6 +13,15 @@
+ # Header for the list of Service Workers displayed in the application panel for the current page.
+ serviceworker-list-header = Service Workers
+ 
++# Subheading displaying the count of service worker registrations.
++# Variables:
++#   $count (number) - Number of registrations
++serviceworker-list-registration-count =
++  { $count ->
++    [one] { $count } registration
++   *[other] { $count } registrations
++  }
++
+ # Text displayed next to the list of Service Workers to encourage users to check out
+ # about:debugging to see all registered Service Workers.
+ serviceworker-list-aboutdebugging = Open <a>about:debugging</a> for Service Workers from other domains
